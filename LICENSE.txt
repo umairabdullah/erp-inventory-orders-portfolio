@@ -1,0 +1,5 @@
+Copyright (c) 2026 Umair Abd. All rights reserved.
+
+The files in this repository are published for evaluation only. 
+No permission is granted to copy, modify, distribute, sublicense, 
+or use them in any product or service without written permission from the author.
