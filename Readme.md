@@ -1,39 +1,34 @@
-# ERP Inventory & Orders (portfolio)
+# ERP Inventory & Orders
 
-A full-stack inventory and order management system for small businesses: an ASP.NET Core REST API (onion architecture, domain-driven design) with a React admin interface.
+A full-stack inventory and order management system for small businesses. An ASP.NET Core REST API (onion architecture, domain-driven design) with a React admin interface.
 
 **Demo video:** https://youtu.be/boKT-sbHSGc
 
-> The source code is not publicly distributed. This repository shows the finished application, its architecture and its engineering practices. For source code access, customization or commercial licensing, contact me on Fiverr: [@umair_abd](https://www.fiverr.com/umair_abd).
+## Source code
+
+The full project is private. This repository shows screenshots, the architecture, and [selected code samples](code-samples/) so you can judge the quality of the work. I build custom systems like this one. The source code of your project, a Docker setup, and a README are delivered with your order on Fiverr: https://www.fiverr.com/umair_abd
 
 ## What it does
 
 - **Catalog and stock:** categories and products, a full stock movement history (who changed stock, when, and why), and low-stock warnings
 - **Customers and orders:** place orders with several lines, live totals, and a status flow of Pending, Confirmed, Shipped, and Delivered, or Cancelled
-- **Reliable stock:** placing an order deducts stock in one transaction, and cancelling returns it
+- **Reliable stock:** placing an order deducts stock in one transaction, cancelling returns it, and two people cannot oversell the last units
 - **Roles:** Admin, Manager, and Staff, with ownership rules (Staff can cancel only their own pending orders)
-- **Accounts:** sign-in with JWT, refresh tokens, and email confirmation
+- **Accounts:** sign-in with JWT, rotating refresh tokens with reuse detection, and email confirmation
 - **Emails:** account confirmation and order confirmation
 - **Operations:** rate limiting, structured logging, health checks, Docker, and a CI pipeline
 
 ## Screenshots
-
-### Admin interface
 
 | | |
 |---|---|
 | ![Products](docs/screenshots/products.png) | ![Stock history](docs/screenshots/product-stock.png) |
 | ![Order detail](docs/screenshots/order-detail.png) | ![New order](docs/screenshots/new-order.png) |
 | ![Customers](docs/screenshots/customers.png) | ![Users](docs/screenshots/users.png) |
-
-### REST API (Swagger)
-
-| | |
-|---|---|
-| ![API - Auth](docs/screenshots/api-author.png) | ![API - Categories](docs/screenshots/api-categories.png) |
-| ![API - Customers](docs/screenshots/api-customers.png) | ![API - Orders](docs/screenshots/api-orders.png) |
-| ![API - Products](docs/screenshots/api-products.png) | ![API - Stock movements](docs/screenshots/api-stockmovement.png) |
-| ![API - Users](docs/screenshots/api-users.png) | |
+| ![Api-Author](docs/screenshots/api-author.png) | ![Api-categories](docs/screenshots/api-categories.png) |
+| ![Api-customers](docs/screenshots/api-customers.png) | ![Api-orders](docs/screenshots/api-orders.png) |
+| ![Api-products](docs/screenshots/api-products.png) | ![Api-sockmovement](docs/screenshots/api-stockmovement.png) |
+| ![Api-users](docs/screenshots/api-users.png) | |
 
 ## Architecture
 
@@ -44,15 +39,42 @@ Erp.Application     Use cases (MediatR), validators, DTOs      (inner ring)
 Erp.Domain          Entities, value objects, business rules    (center)
 ```
 
-Dependencies only point inward. The domain has no references to any other project, so the business rules can be tested without a database or a web server. Commands (writes) go through the domain, and queries (reads) project straight into DTOs.
+Dependencies only point inward. The domain has no references to any other project. Commands (writes) go through the domain, and queries (reads) project straight into DTOs.
 
-## Business rules at a glance
+Project structure (private repository):
+
+```
+Src/Api/Erp.Api                         Controllers, middleware, DI setup
+Src/Infrastructure/Erp.Infrastructure   EF Core, repositories, JWT, SMTP
+Src/Core/Erp.Application                Use cases (MediatR), validators, DTOs
+Src/Core/Erp.Domain                     Entities, value objects, business rules
+tests/Erp.Domain.Tests                  Unit tests for the domain rules
+client/                                 React admin interface (Vite)
+```
+
+## Tech stack
+
+ASP.NET Core 10, EF Core 10, SQL Server 2022, MediatR, FluentValidation, Serilog, MailKit, xUnit, React, React Router, Vite, Docker, and GitHub Actions.
+
+## Engineering practices
+
+- **Business rules live in the domain,** so they can be unit tested without a database or a web server
+- **Security:** PBKDF2 password hashing, short-lived access tokens, refresh token rotation with reuse detection, role checks enforced on the API, and rate limiting on sign-in
+- **Concurrency:** optimistic concurrency prevents two simultaneous requests from overselling stock or returning it twice
+- **Delivery:** a CI pipeline builds the solution, runs the tests, builds the Docker image, and builds the client on every push
+- **Docker:** one command starts the API, SQL Server, and a test mail inbox
+
+See the [code samples](code-samples/) for examples of each.
+
+## Roles
 
 | Role | Can do |
 |---|---|
 | Staff | View everything, manage customers, place orders, confirm, ship and deliver orders, cancel their own Pending orders |
 | Manager | Everything Staff can, plus products, categories, stock movements, and cancelling any Pending or Confirmed order |
 | Admin | Everything, plus user and role management (a user cannot change their own role) |
+
+## Order status flow
 
 ```
 Pending -> Confirmed -> Shipped -> Delivered
@@ -62,45 +84,14 @@ Pending -> Confirmed -> Shipped -> Delivered
 
 Placing an order deducts stock, and cancelling returns it. A Shipped or Delivered order cannot be cancelled.
 
-## Patterns and practices
+## Known limitations
 
-- Onion architecture and domain-driven design: entities with private setters and factory methods, value objects such as money, and business rules that live inside the domain
-- CQRS with MediatR, with FluentValidation checking each request
-- Repository and unit of work over EF Core, with one place that turns domain errors into clear HTTP responses
-- Append-only stock ledger: every change is recorded, never edited, and each entry stores the balance after it
-- Order lines keep a snapshot of the product name, SKU and price at the time of the order
-- Role-based authorization with ownership rules, enforced on the server
-- Unit tests for the domain rules, a GitHub Actions pipeline (build, test, Docker image), and a Docker Compose setup
+- Access tokens last 15 minutes, so a role change reaches existing sessions only after they expire.
+- Rate limiting is held in memory, so it suits a single instance.
+- Stock is deducted when an order is placed. A reservation workflow is not included.
 
-## Tech stack
+## Contact
 
-ASP.NET Core 10, EF Core 10, SQL Server 2022, MediatR, FluentValidation, Serilog, MailKit, xUnit, React, React Router, Vite, Docker, and GitHub Actions.
-
-## Work with me
-
-I am a .NET Core and React developer who builds business software from the database to the user interface. This project shows the kind of work I deliver.
-
-### What I can build
-
-- **ASP.NET Core Web APIs** (ASP.NET Core 10): REST APIs with clean, layered architecture, validation, error handling, logging and health checks
-- **Authentication and identity:** sign-in with JWT and refresh tokens, registration with email confirmation, roles and ownership rules, user and role management
-- **ERP and business systems:** inventory, orders, customers, users with business rules kept in the domain layer
-- **React front ends:** admin panels, dashboards and web apps in React (JavaScript), from static sites to fully dynamic apps connected to an ASP.NET Core API
-- **Software architecture:** object-oriented design, onion architecture, domain-driven design, dependency injection, CQRS with MediatR, repository and unit of work patterns
-- **Databases:** SQL Server and EF Core (Code First), migrations, indexes, and seed data
-- **Delivery and DevOps:** Docker and Docker Compose, Git workflows, and CI/CD pipelines with GitHub Actions (build, test, container image)
-- **Quality:** unit tests for business rules, clear documentation, and clean, maintainable code
-
-### How I work
-
-- I start by clarifying your business rules, then deliver in small, testable steps
-- You receive working software, source code, and setup documentation
-- I can extend or fix an existing ASP.NET Core or React project, not only start a new one
-
-### Contact
+I build APIs and admin interfaces like this one: REST APIs with JWT authentication and roles, SQL Server and EF Core data layers, React dashboards, Docker setups, and CI pipelines.
 
 Fiverr: https://www.fiverr.com/umair_abd
-
----
-
-Copyright (c) 2026 umairabdullah. All rights reserved. This repository contains documentation and screenshots only.
